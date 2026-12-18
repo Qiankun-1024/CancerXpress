@@ -1,18 +1,23 @@
 # Model Resources
 
 Weights and required preprocessing assets are distributed separately from the
-Python wheel and source distribution. The official Zenodo URL/DOI is pending
-publication; no placeholder URL is used for automatic downloads.
+Python wheel and source distribution. The published bundle is
+[CancerXpress model resources v1.0.0](https://doi.org/10.5281/zenodo.23050455).
+The resource version is independent of the Python package version.
 
 ## Download and use
 
 ```python
 import cancerxpress as cx
-cx.download_models(url=zenodo_file_url, sha256=release_sha256)
+cx.download_models(
+    url="https://zenodo.org/records/23050455/files/CancerXpress-models-v1.0.0.tar.gz",
+    sha256="0df42970a926c12af4735b379c446d1e8a9e6e054f9034f84568f78d31af546d",
+)
 model = cx.CancerXpress()
 ```
 
-The default destination is `~/.cache/cancerxpress/resources`, or
+CancerXpress 1.3.0 also accepts `cx.download_models()` for this
+specific bundle. The default destination is `~/.cache/cancerxpress/resources`, or
 `CANCERXPRESS_HOME` when set. A custom download destination can be passed as
 `resource_dir`; pass the same directory to `CancerXpress(resource_dir=...)`.
 The archive contains the following paths directly (no extra top-level folder):
@@ -24,21 +29,24 @@ encoders/
 gene_annotation/
 mappings/survival_risk_preprocessing.json
 models/pretrained/batch_correction/
-models/finetuned/functional_axes/
+models/finetuned/me/
 models/finetuned/primary_site/
 models/finetuned/cancer_type/
 models/finetuned/survival_risk/
 ```
 
+The legacy `me/` directory contains the axis regressor. Do not rename it.
+The legacy primary-site and cancer-type checkpoints are not exposed by the current API.
 The survival model consumes predicted functional-axis scores and clinical covariates:
 age, sex, race, tumor stage and cancer type. Model order and preprocessing
 parameters are frozen in the bundle.
 
 ## Maintainer release
 
-Run `scripts/prepare_zenodo_release.py --output /path/to/new-release` in the
+For a future bundle, review its version and file selection first. Run
+`scripts/prepare_zenodo_release.py --output /path/to/new-release` in the
 supported TensorFlow environment. It explicitly selects inference resources,
-re-saves the five active checkpoint groups without optimizer state, rewrites
+re-saves checkpoint groups without optimizer state, rewrites
 checkpoint paths to relative paths, computes per-file hashes, and creates:
 
 - `CancerXpress-models-v1.0.0.tar.gz`

@@ -24,7 +24,9 @@ plotting functions. Results are intended for research, not clinical diagnosis.
 
 ## Version Notice
 
-These pages describe **CancerXpress 1.2.0**, supporting Python 3.8-3.13.
+**CancerXpress 1.3.0** supports Python 3.8-3.14 and adds verified
+model downloads, sample-level FC assignment, TCGA percentiles, exploratory
+risk-state projection and single-cell/spatial signature scores.
 Install from PyPI or the GitHub project. Users upgrading from 1.1 must update
 method and axis names; see the [migration guide](installation.md#naming-migration).
 

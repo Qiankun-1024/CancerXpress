@@ -22,6 +22,12 @@ FUNCTIONAL_AXIS_LABELS = {
 }
 
 
+MANUSCRIPT_AXIS_NAMES = dict(zip(FUNCTIONAL_AXIS_NAMES, (
+    'Homeostasis', 'Immune response', 'Hypoxia', 'Stress response',
+    'Stromal remodeling', 'Development', 'Proliferation', 'Metabolism',
+)))
+
+
 def validate_axis_name(axis_name):
     if axis_name not in FUNCTIONAL_AXIS_NAMES:
         raise ValueError('axis_name must be one of: ' + ', '.join(FUNCTIONAL_AXIS_NAMES))

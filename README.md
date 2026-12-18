@@ -1,6 +1,8 @@
 # CancerXpress
 
-CancerXpress is a pan-cancer transcriptomic representation learning framework for bulk RNA-seq data. It learns de-batched expression profiles and transferable biological representations that can be used for downstream prediction, functional state analysis, and interpretable single-sample characterization.
+CancerXpress is a framework for comparing functional states across cancers. The CancerXpress pretrained model integrates bulk RNA-seq profiles and produces corrected expression and a 100-dimensional biological representation. The Python package provides inference with frozen models, functional cluster assignment, reference search and attribution.
+
+**Defining versus predicting axes.** The study defined eight axes from Hallmark pathway activities estimated by MLM on corrected expression, followed by WGCNA and within-module principal components. For new TPM samples, the package predicts standardized axis scores with a trained regression head. It does not recompute pathways, refit modules or remove cancer-type effects.
 
 It is designed for use cases where transcriptomic models need to generalize across cohorts, sequencing workflows, and cancer types rather than only perform well within a single dataset.
 
@@ -9,8 +11,8 @@ It is designed for use cases where transcriptomic models need to generalize acro
 - batch effect correction and corrected expression reconstruction
 - latent embedding extraction for downstream analysis
 - pan-cancer representation learning across cohorts and cancer types
-- functional-axis prediction
-- survival risk prediction with external cohort evaluation
+- functional-axis prediction and assignment to five frozen functional clusters (FC1–FC5)
+- relative log-risk prediction with a fixed survival model
 - functional state characterization through low-dimensional transcriptomic axes
 - sample-level attribution through integrated gradients
 - hierarchical gene-to-axis-to-risk attribution with exact functional-axis Shapley,
@@ -26,19 +28,23 @@ clinical/biological label. Outputs are for research, not clinical diagnosis.
 
 ## Quick Start
 
-CancerXpress **1.2.0** introduces biological functional-axis names and automatic
+**CancerXpress 1.3.0** adds TCGA percentiles, exploratory risk-state
+projection and single-cell/spatial signature scoring, alongside Python 3.14,
+functional clusters and verified model downloads. CancerXpress **1.2.0** introduced biological functional-axis names and automatic
 input validation. When upgrading from 1.1, update the old method and axis names
-as described in the [migration guide](tutorials/installation.md#naming-migration).
+as described in the [migration guide](https://github.com/Qiankun-1024/CancerXpress/blob/main/tutorials/installation.md#naming-migration).
 
 Choose one of the two [installation methods](#installation):
 
 | Method | Current version | Python |
 | --- | --- | --- |
-| Download the GitHub project and install locally | 1.2.0 | 3.8-3.13; 3.11 or 3.12 recommended |
-| Install from PyPI | 1.2.0 | 3.8-3.13; 3.11 or 3.12 recommended |
+| Install this source checkout locally | 1.3.0 | 3.8-3.14; 3.11 or 3.12 recommended |
+| Install from PyPI | 1.3.0 | 3.8-3.14; 3.11 or 3.12 recommended |
 
-Prepare the separate model bundle before inference. Follow the
-[step-by-step tutorial](tutorials/01_quickstart.md) for TPM inputs,
+Prepare the separate [Zenodo model bundle v1.0.0](https://doi.org/10.5281/zenodo.23050455)
+before inference. Run `python -c "import cancerxpress as cx; cx.download_models()"`
+once if you have not already installed the bundle, or extract it manually. Follow the
+[step-by-step tutorial](https://github.com/Qiankun-1024/CancerXpress/blob/main/tutorials/01_quickstart.md) for TPM inputs,
 prediction, attribution, local reference queries and optional cohort adaptation.
 The tutorial includes a reproducible synthetic-data walkthrough and explains
 how to substitute real data; synthetic results are not biological validation.
@@ -107,33 +113,34 @@ python examples/risk_attribution_demo.py
 - `examples/`: small example input files
 - `tutorials/`: step-by-step workflows and interpretation notes
 
-## Packaged Models
+## Separate model bundle (v1.0.0)
 
 - `resources/models/pretrained/batch_correction/`
   Model parameters for batch correction, latent embedding extraction, and corrected expression reconstruction.
-- `resources/models/finetuned/functional_axes/`
+- `resources/models/finetuned/me/`
   Model parameters for functional-axis prediction.
 - `resources/models/finetuned/survival_risk/`
   Model parameters for survival risk prediction.
 
-Model parameters and reference data are installed manually and are not included
+Model parameters and reference data are installed separately and are not included
 in this package. Keep the supplied bundle layout unchanged; older bundles may
 contain unused classification checkpoints, which this API does not load.
 
 ## Installation
 
-The current runtime supports **Python 3.8-3.13**, with TensorFlow 2.13.x
-on Python 3.8 and TensorFlow / tf-keras 2.20.x on Python 3.9-3.13.
+CancerXpress 1.3.0 targets **Python 3.8-3.14**, with TensorFlow 2.13.x
+on Python 3.8, TensorFlow / tf-keras 2.20.x on Python 3.9-3.13 and
+2.22.x on standard CPython 3.14 (use a modern Linux distribution).
 TensorFlow Addons is no longer required. Keras 2 checkpoint compatibility is
 handled internally without changing the process-wide Keras selection.
 
-Python 3.14 and later are not yet advertised as supported. See
-[Installation and Compatibility](tutorials/installation.md) for runtime
+See
+[Installation and Compatibility](https://github.com/Qiankun-1024/CancerXpress/blob/main/tutorials/installation.md) for runtime
 requirements and the model-regression test procedure.
 
 ### Option 1: Download the GitHub Project and Install Locally
 
-Use a dedicated Python 3.8-3.13 environment. This option includes the source,
+Use a dedicated Python 3.8-3.14 environment. This option includes the source,
 tutorials, and example files. Download the project using Git:
 
 ```bash
@@ -152,14 +159,20 @@ If you plan to edit the source, use `python -m pip install -e .` instead.
 For reproducibility, use a specific Git commit or release tag rather than a
 moving branch.
 
+**Do not run `pip install -c requirements-release-lock.txt -r requirements.txt`.**
+The lock file is archived for 1.0.0 and conflicts with the current dependencies.
+`pip install .` installs the package and resolves its dependencies from
+`pyproject.toml`; neither requirements file needs to be supplied separately.
+See [installation troubleshooting](https://github.com/Qiankun-1024/CancerXpress/blob/main/tutorials/installation.md#conflicting-historical-constraints).
+
 ### Option 2: Install from PyPI
 
-Install [CancerXpress 1.2.0 from PyPI](https://pypi.org/project/cancerxpress/1.2.0/)
-in a dedicated Python 3.8-3.13 environment:
+Install [CancerXpress 1.3.0 from PyPI](https://pypi.org/project/cancerxpress/1.3.0/)
+in a dedicated Python 3.8-3.14 environment:
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install "cancerxpress==1.2.0"
+python -m pip install "cancerxpress==1.3.0"
 python -m pip check
 ```
 
@@ -171,8 +184,8 @@ TensorFlow GPU / Addons dependencies. The historical `requirements-release-lock.
 constraints to reproduce the tested 1.0.0 dependency versions; do not apply
 that file to versions 1.1 or later.
 
-**Both methods install code and dependencies only.** Model parameters and
-reference data remain separate and must be installed manually. Prepare the
+**Neither method installs model weights or a patient atlas.** Model parameters and
+reference data remain separate. Prepare the
 local model files as described in [Model Resources and Paths](#model-resources-and-paths)
 before running predictions.
 
@@ -180,14 +193,14 @@ before running predictions.
 
 The repository includes `mkdocs.yml` and `.readthedocs.yaml`. The documentation
 build installs only `docs/requirements.txt`, not TensorFlow or model resources.
-See [Documentation Deployment](tutorials/readthedocs.md) for local preview and
+See [Documentation Deployment](https://github.com/Qiankun-1024/CancerXpress/blob/main/tutorials/readthedocs.md) for local preview and
 the required account-level GitHub connection. The configuration alone does not
 create a hosted Read the Docs project.
 
 ### Model Resources and Paths
 
-The wheel and source distribution contain **code only**, not model weights or
-patient data. The resource bundle includes inference checkpoints, gene mapping,
+The wheel and source distribution contain code and compact reference tables,
+not model weights or individual patient records. The model bundle includes inference checkpoints, gene mapping,
 normalization assets, label encoders and clinical preprocessing metadata.
 
 Keep existing bundles unchanged. Legacy checkpoint directories, axis labels,
@@ -197,7 +210,8 @@ outputs use functional-axis terminology; no model retraining is involved.
 ```python
 import cancerxpress as cx
 
-# Manually extract the model bundle to ~/.cache/cancerxpress/resources first.
+# Once only on 1.3.0, or extract to ~/.cache/cancerxpress/resources manually:
+# cx.download_models()
 # Construction and prediction never download missing files automatically.
 model = cx.CancerXpress()
 
@@ -219,7 +233,47 @@ The downloader requires HTTPS and the expected SHA-256, verifies every file,
 rejects unsafe archive paths, and never overwrites an existing destination.
 Only install bundles from a trusted publisher: label encoders use Python pickle.
 See [Manually Install Reference Data](#manually-install-reference-data) for the
-resource and reference-directory layout. No published download URL is assumed.
+resource and reference-directory layout.
+
+### Manuscript terminology and functional clusters (1.3.0)
+
+```python
+scores = model.predict_functional_axes(expr, gene_id_type="ensembl")
+assignments = cx.assign_functional_clusters(scores)
+display_scores = scores.rename(columns=cx.MANUSCRIPT_AXIS_NAMES)
+```
+
+The new function takes the original eight API columns, L2-normalizes each row
+and selects the maximum cosine similarity to the five frozen spherical centers
+from the 31,656-sample reference (Fig. S8). It returns one FC label and five
+similarities per sample, not probabilities. Do not standardize a new cohort
+independently. Repeated assays are not combined automatically. These FC labels
+are neither the expression clusters nor the 14 risk attribution states.
+
+### TCGA percentiles, attribution profiles and signed signatures (1.3.0)
+
+```python
+percentiles = cx.axis_percentiles(scores, cancer_type=clinical["cancer_type"])
+projections = model.project_risk_states(expr, clinical, gene_id_type="ensembl")
+```
+
+Percentiles compare each axis with 9,624 TCGA tumors and, optionally, the
+specified cancer. They are interpolated reference positions, not survival
+probabilities. Risk projections compare signed Shapley values, **not axis
+scores**, with the 14 reference centers. They are exploratory because the
+public checkpoint and its baseline differ from the Figure 5 fold models.
+
+```python
+signatures = cx.get_signatures()
+result = cx.score_signatures(adata.X, gene_names=adata.var_names, sample_ids=adata.obs_names)
+immune = result.signed["immune_inflammation", "Pos"]
+coverage = result.coverage
+```
+
+For the last example use full nonnegative expression counts with gene symbols.
+It works for single cells or spatial bins and needs no model weights or AnnData
+dependency. It does not call high/low states using another dataset's thresholds.
+See the [API guide](https://github.com/Qiankun-1024/CancerXpress/blob/main/tutorials/api.md) for inputs, interpretation and limitations.
 
 ## Python API
 
@@ -286,7 +340,7 @@ Attribution covers functional axes and survival risk, not classification.
 
 ## Survival Risk Prediction
 
-The packaged survival risk model is the run1 functional-axis-and-clinical Cox model. CancerXpress first predicts the eight functional-axis scores from expression and then combines them with the clinical covariates.
+The packaged survival risk model is the single run1 functional-axis-and-clinical Cox checkpoint. CancerXpress first predicts the eight functional-axis scores from expression and then combines them with the clinical covariates. It is not the five-fold evaluation or an ensemble (Fig. 4). Attributions explain this fixed checkpoint with the supplied baseline, not the separately trained out-of-fold, cancer-weighted attribution models (Fig. 5).
 It requires:
 
 - an expression matrix

@@ -1,5 +1,7 @@
 # Historical 1.0.0 / Python 3.8 / TensorFlow 2.4 environment only.
-# Do not use this file as constraints for the 1.1 development runtime.
+# Do not use this file with current requirements.txt or CancerXpress >=1.1.
+# For the current checkout, use: python -m pip install .
+# This archived environment is intentionally incompatible with the current runtime.
 absl-py==0.15.0
 astunparse==1.6.3
 build==1.2.2.post1

@@ -1,8 +1,16 @@
+# Current runtime dependencies; normally install the package with: pip install .
+# Do NOT combine this file with -c requirements-release-lock.txt.
+# That historical lock targets CancerXpress 1.0.0, not versions 1.1 or later.
 tensorflow>=2.13.1,<2.14; python_version < "3.9"
-tensorflow>=2.20,<2.21; python_version >= "3.9"
-tf-keras>=2.20,<2.21; python_version >= "3.9"
+tensorflow>=2.20,<2.21; python_version >= "3.9" and python_version < "3.14"
+tf-keras>=2.20,<2.21; python_version >= "3.9" and python_version < "3.14"
+tensorflow>=2.22,<2.23; python_version >= "3.14"
+tf-keras>=2.22,<2.23; python_version >= "3.14"
 numpy>=1.22,<2; python_version < "3.13"
-numpy>=2.1,<2.3; python_version >= "3.13"
-pandas>=1.5,<2.3
-scipy>=1.10,<1.16
+numpy>=2.1,<2.3; python_version == "3.13"
+numpy>=2.3,<2.5; python_version >= "3.14"
+pandas>=1.5,<2.3; python_version < "3.14"
+pandas>=2.3.3,<3; python_version >= "3.14"
+scipy>=1.10,<1.16; python_version < "3.14"
+scipy>=1.16.2,<1.18; python_version >= "3.14"
 requests>=2.32.4,<3

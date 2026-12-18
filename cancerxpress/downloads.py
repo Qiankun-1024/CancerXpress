@@ -11,6 +11,10 @@ from urllib.request import urlopen
 from .resources import default_resource_root
 
 
+MODEL_URL = 'https://zenodo.org/records/23050455/files/CancerXpress-models-v1.0.0.tar.gz'
+MODEL_SHA256 = '0df42970a926c12af4735b379c446d1e8a9e6e054f9034f84568f78d31af546d'
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with open(path, 'rb') as stream:
@@ -48,13 +52,17 @@ def verify_resources(resource_dir=None):
     return manifest
 
 
-def download_models(url, sha256, resource_dir=None):
+def download_models(url=None, sha256=None, resource_dir=None):
     """Fetch a trusted HTTPS .tar.gz bundle, verify, and atomically install.
 
-    Obtain URL and SHA-256 from the published release, not an untrusted archive.
-    Existing destinations are never overwritten. Pickled encoders must only
-    be loaded from a trusted publisher. No official URL is assumed yet.
+    Defaults to the pinned Zenodo v1.0.0 inference bundle. For a custom
+    release supply both its HTTPS URL and a trusted SHA-256 checksum.
+    Existing destinations are never overwritten.
     """
+    if url is None and sha256 is None:
+        url, sha256 = MODEL_URL, MODEL_SHA256
+    elif url is None or sha256 is None:
+        raise ValueError('Supply both url and sha256 for a custom model bundle')
     if not url.startswith('https://'):
         raise ValueError('A trusted HTTPS download URL is required')
     if not re.fullmatch(r'[0-9a-fA-F]{64}', sha256):

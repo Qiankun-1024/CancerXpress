@@ -1,5 +1,8 @@
 from .pipeline import CancerXpress, CancerXpressResult
-from .axes import FUNCTIONAL_AXIS_NAMES, FUNCTIONAL_AXIS_LABELS
+from .axes import FUNCTIONAL_AXIS_NAMES, FUNCTIONAL_AXIS_LABELS, MANUSCRIPT_AXIS_NAMES
+from .clusters import assign_functional_clusters, project_risk_states
+from .percentiles import axis_percentiles
+from .signatures import SignatureScores, get_signatures, score_signatures
 from .reference import ReferenceAtlas
 from .sample_database import SampleDatabase, RangeNotSupportedError
 from .adaptation import LatentAdapter, AdaptationResult, fit_latent_adapter
@@ -16,6 +19,9 @@ from .risk_attribution import (
 )
 
 __all__ = [
+    'SignatureScores', 'get_signatures', 'score_signatures',
+    'axis_percentiles', 'project_risk_states',
+    'MANUSCRIPT_AXIS_NAMES', 'assign_functional_clusters',
     'FUNCTIONAL_AXIS_NAMES',
     'FUNCTIONAL_AXIS_LABELS',
     'SampleDatabase', 'RangeNotSupportedError',

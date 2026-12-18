@@ -6,17 +6,17 @@ The core walkthrough runs on synthetic inputs so you can check the software with
 
 ## 1. Install the Package and Prepare Model Resources
 
-This tutorial targets **CancerXpress 1.2.0**, supporting Python 3.8-3.13. Use Python 3.11 or 3.12 for a new environment. Version 1.1 retains the previous API names and requires updating calls. See [Installation and Compatibility](installation.md).
+The following PyPI example targets **CancerXpress 1.3.0**, supporting Python 3.8-3.14. Version 1.1 retains the previous API names and requires updating calls. See [Installation and Compatibility](installation.md).
 
 ```bash
 conda create -n cancerxpress python=3.11 -y
 conda activate cancerxpress
 python -m pip install --upgrade pip
-python -m pip install --only-binary=:all: "cancerxpress==1.2.0"
+python -m pip install --only-binary=:all: "cancerxpress==1.3.0"
 python -m pip check
 ```
 
-The package contains code only, not model parameters or the reference database. Manually extract the matching model bundle and preserve its directory structure:
+The package excludes model weights and the sample database. Manually extract the [model bundle](https://doi.org/10.5281/zenodo.23050455) and preserve its directory structure:
 
 ```text
 /your/data/cancerxpress/models_v1/

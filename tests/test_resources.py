@@ -30,6 +30,21 @@ def archive_bytes(unsafe=False):
 
 
 class ResourceTests(unittest.TestCase):
+    def test_pinned_release_and_incomplete_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp, patch('cancerxpress.downloads.urlopen') as fetch:
+            target = Path(tmp) / 'models'
+            for override in ({'url': 'https://example.org/custom'}, {'sha256': '0' * 64}):
+                with self.assertRaisesRegex(ValueError, 'both'):
+                    download_models(resource_dir=target, **override)
+            fetch.assert_not_called()
+            fetch.return_value = Response(archive_bytes())
+            with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
+                download_models(resource_dir=target)
+            fetch.assert_called_once_with(
+                'https://zenodo.org/records/23050455/files/CancerXpress-models-v1.0.0.tar.gz',
+                timeout=120)
+            self.assertFalse(target.exists())
+
     def test_dynamic_environment_paths(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'CANCERXPRESS_HOME': tmp}):
             self.assertEqual(ResourcePaths().pixel_coords, Path(tmp) / 'assets/tsne_sorted_pixels_coords.csv')

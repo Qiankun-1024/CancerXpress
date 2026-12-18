@@ -8,13 +8,102 @@ import cancerxpress as cx
 model = cx.CancerXpress(resource_dir="/your/data/cancerxpress/models_v1")
 ```
 
-All expression inputs below are samples-by-genes TPM DataFrames with unique
+Bulk model inputs are samples-by-genes TPM DataFrames with unique
 sample IDs. Use `gene_id_type="ensembl"` or `"symbol"` as appropriate.
 
 Input validation is automatic: invalid TPM values, duplicate/missing labels,
 or unmatched clinical sample IDs raise `ValueError`. Clinical rows are reordered
-by sample ID internally. Function names below belong to the 1.2 API;
+by sample ID internally. Version 1.3 retains the 1.2 API;
 users of 1.1 must follow the [migration guide](installation.md#naming-migration).
+
+## Functional clusters (1.3.0)
+
+Use `scores = model.predict_functional_axes(expr)` followed by
+`cx.assign_functional_clusters(scores)` for per-sample FC1–FC5 assignments and
+cosine similarities to the fixed reference centers. Do not re-standardize
+predictions within your cohort. Use `scores.rename(columns=cx.MANUSCRIPT_AXIS_NAMES)`
+only for display. The prediction and attribution API identifiers are unchanged.
+
+## TCGA percentile reference
+
+```python
+scores = model.predict_functional_axes(expr)
+pan = cx.axis_percentiles(scores)
+matched = cx.axis_percentiles(scores, clinical["cancer_type"])
+print(matched.xs("proliferation", level="axis"))
+```
+
+Provide one disease code for all rows or a sample-indexed Series. Missing or
+unsupported codes raise an error. Omit the argument for pan-cancer positions
+alone. The result has one row per sample and axis with the original score,
+reference sizes and approximate percentiles (0–100).
+
+The reference uses the 9,624 TCGA samples from the Fig. S5 evaluation cohort,
+one per patient, re-scored with frozen v1.0.0 resources. It is not the entire
+51K atlas, an independent cohort, the WGCNA targets or the out-of-fold scores.
+Each patient has equal weight. COAD and READ have separate references; CRC
+uses their pooled distribution. LAML is treated as AML. Interpolation is
+linear between empirical quantiles spaced five percentile points apart,
+clipped at the observed minimum and maximum. Tail positions are approximate.
+Use only the original bulk predictor scale, not cohort-standardized values,
+adapted embeddings, Shapley values or UCell scores.
+
+## Exploratory risk-state projection
+
+```python
+projection = model.project_risk_states(expr, clinical)
+print(projection[["projected_state", "state_label", "distance", "distance_gap"]])
+```
+
+This computes all 256 coalitions with the packaged run1 model, keeping
+clinical inputs fixed and using cancer-specific mean predicted axes from the
+TCGA reference. Here CRC is not a valid model input: use COAD or READ as
+recorded. The result includes the baseline, predicted log risk, eight
+`shapley_*` columns, total absolute contribution and completeness residual.
+
+To compare an **existing** samples-by-axes table of signed log-risk
+contributions, use `cx.project_risk_states(axis_shapley=contributions)`.
+The columns must be the eight API identifiers. Never pass expression or axis
+scores. Divide by the sum of absolute contributions and find the nearest of
+14 fixed centers by Euclidean distance. Totals below 1e-12 remain unassigned.
+The distance gap is second-nearest minus nearest distance; small gaps indicate
+similar proximity, not a calibrated confidence measure.
+
+The original centers came from a separately trained, cancer-weighted
+out-of-fold model using fold-specific baselines. Reassigning its own reference
+profiles checks the implementation, not generalization to new tumors. A
+projection does not establish a molecular subtype, an MRP or clinical risk.
+
+## Single-cell and spatial UCell scores
+
+```python
+genes = cx.get_signatures()
+result = cx.score_signatures(counts)
+print(result.coverage)
+positive = result.signed["proliferation", "Pos"]
+negative = result.signed["proliferation", "Neg"]
+```
+
+Use a cells/bins-by-genes DataFrame or pass a SciPy sparse matrix or NumPy
+array with `gene_names=` and optionally `sample_ids=`. Pass gene symbols and
+the full count matrix, not just variable genes or signature genes. Duplicate
+symbols are summed before ranking. For very large atlases, pass row slices
+separately; `batch_size` controls ranking blocks, not the full input copy.
+
+The 16 full signatures use 797 gene memberships. Pos/Neg denotes the
+Scissor association, not up/down expression. Within each row, all detected
+genes receive descending average ranks, including genes outside the signature.
+Each component sums max(1500 − rank, 0) over detected members and divides
+by 1500m − m(m+1)/2, with m measured members, including undetected ones.
+The signed score is `up - down` separately for each direction. Empty rows
+are missing. A signature needs both components and at least five measured
+members total. Inspect missing genes and `strict` (at least five per
+component); non-strict scores are exploratory. Unevaluable signatures are
+missing; if none is evaluable, an error is raised.
+
+These scores do not predict bulk axes or run Scissor. High-score calls
+require a suitable reference distribution; the paper calibrated single-cell
+and spatial thresholds separately. No thresholds are transferred by default.
 
 ## Functional-Axis Names
 

@@ -13,7 +13,10 @@ from .models.rnaimage_model import Bio_Generator
 from .attribution import AttributionResult, CancerXpressAttributor
 from .predictor import Predictor
 from .preprocess import ExpressionPreprocessor, PreprocessAssets
-from .resources import ModelPaths, ResourcePaths, resource_paths_from_directory
+from .resources import ModelPaths, ResourcePaths, resource_paths_from_directory, load_risk_preprocessing
+from .clusters import project_risk_states
+from .percentiles import REFERENCE_SIGNATURE, _reference_table, _cancer_labels
+from .risk_attribution import exact_axis_shapley
 from .validation import validate_expression, align_clinical
 from .axes import FUNCTIONAL_AXIS_NAMES, validate_axis_name
 
@@ -103,6 +106,38 @@ class CancerXpress:
         expr = self.harmonize_expression(expr_tpm, gene_id_type=gene_id_type)
         predictor = Predictor(expr, model_paths=self.model_paths, resource_paths=self.resource_paths)
         return predictor.predict_pathway_axis(batch_size=batch_size, return_type='score')
+
+    def project_risk_states(self, expr_tpm, clinical, batch_size=256, gene_id_type='auto'):
+        """Exploratory nearest-state projection, not out-of-fold attribution.
+
+        Hold clinical covariates fixed and replace axes by TCGA cancer means
+        when absent from a Shapley coalition. Use the packaged run1 checkpoint.
+        """
+        validate_expression(expr_tpm)
+        clinical = align_clinical(clinical, expr_tpm.index)
+        metadata = load_risk_preprocessing(self.resource_paths.risk_preprocessing)
+        reference = _reference_table()
+        labels = _cancer_labels(clinical.cancer_type, expr_tpm.index, reference)
+        unsupported = set(labels) - set(metadata['cancer_vocab'])
+        if unsupported:
+            raise ValueError('Unsupported risk cancer_type: ' + ', '.join(sorted(unsupported)))
+        if self._feature_signature() != REFERENCE_SIGNATURE:
+            raise ValueError('TCGA risk projection requires the v1.0.0 encoder and axis resources')
+        names = metadata['functional_axis_columns']
+        baseline = reference['mean'].unstack('axis').loc[labels.tolist(), names]
+        expression = self.harmonize_expression(expr_tpm, gene_id_type=gene_id_type)
+        predictor = Predictor(expression, model_paths=self.model_paths, resource_paths=self.resource_paths)
+        scores = predictor.predict_pathway_axis(batch_size=batch_size)
+        features = predictor._prepare_run1_features(scores, clinical.assign(cancer_type=labels), metadata)
+        model, _ = predictor._load_run1_survival_model(str(self.model_paths.survival_risk), metadata)
+        attribution = exact_axis_shapley(model, features, baseline.to_numpy())
+        contributions = pd.DataFrame(attribution.values, columns=names, index=scores.index)
+        result = project_risk_states(axis_shapley=contributions)
+        result['reference_cancer'] = labels
+        result['baseline_log_risk'] = attribution.baseline_log_risk
+        result['predicted_log_risk'] = attribution.predicted_log_risk
+        result['completeness_error'] = attribution.completeness_error
+        return result.join(contributions.add_prefix('shapley_'))
 
     def predict_survival_risk(
         self,
