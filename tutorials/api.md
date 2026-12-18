@@ -174,7 +174,9 @@ representations. Do not combine them just because their dimensions agree.
 
 `ReferenceAtlas.save()` / `.load()` persist the small feature atlas.
 `SampleDatabase.from_directory()` / `.fetch()` read selected samples from
-the separately supplied indexed reference release.
+a separately built indexed database. They cannot read the CancerXpress-51K
+matrix shards. Read those as TSV with Zstandard support, using the matrix
+index to select CX profiles. Extract the atlas ZIP for reference queries.
 
 ## Target-Cohort Adaptation
 

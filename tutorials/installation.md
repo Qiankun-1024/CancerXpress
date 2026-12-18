@@ -77,7 +77,11 @@ different bundles. No model or patient data is installed with the wheel.
 
 For reference queries, separately supply an atlas containing `atlas.json`,
 `features.npz`, and `samples.tsv`. Indexed expression retrieval additionally
-requires the reference index and all indexed ZIP shards.
+requires the reference index and all indexed ZIP shards. This optional
+database is not the CancerXpress-51K download. The latter uses independent
+Zstandard-compressed TSV files, an atlas ZIP and a tables ZIP that includes
+the functional reference summaries. Downloading study data is not required
+for prediction on your own samples.
 
 ## Reproducing the Original 1.0 Release
 

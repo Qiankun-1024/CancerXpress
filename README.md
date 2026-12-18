@@ -4,12 +4,17 @@
 
 | Resource | Role |
 | --- | --- |
-| **CancerXpress-51K v1.0** | Study reference collection of 51,052 bulk RNA-seq profiles from tumors and non-malignant tissues. It is not a count of patients or a bundled download. |
+| **CancerXpress-51K v1.0** | The study data collection: 51,052 bulk RNA-seq profiles from tumors and non-malignant tissues, with functional reference tables and an optional search atlas. This is a profile count, not a patient count. |
 | **CancerXpress pretrained model v1.0** | Trained on CancerXpress-51K to reconstruct batch-corrected expression and extract a 100-dimensional biological representation. [Zenodo inference resources](https://doi.org/10.5281/zenodo.23050455) also provide axis and survival checkpoints. |
-| **CancerXpress functional reference tables v1.0** | Derived summaries, centers and signatures, distinct from the sample-level collection. Compact inference tables ship with the package. |
 | **cancerxpress 1.3.1** | Independently versioned Python implementation. The framework version is not the pip installation version. |
 
 **Defining versus predicting axes.** The study defined eight axes from Hallmark pathway activities estimated by MLM on corrected expression, followed by WGCNA and within-module principal components. For new TPM samples, the package predicts standardized axis scores with a trained regression head. It does not recompute pathways, refit modules or remove cancer-type effects.
+
+**Study resources.** The Zenodo model record and the CancerXpress-51K dataset
+serve different purposes. The dataset is being prepared for access review;
+the functional reference tables belong to that dataset, not a third record.
+Compact versions of the centers, TCGA reference and signature tables ship
+with the package. You do not need the study dataset to score your own samples.
 
 It is designed for use cases where transcriptomic models need to generalize across cohorts, sequencing workflows, and cancer types rather than only perform well within a single dataset.
 
@@ -417,6 +422,26 @@ attribution = model.attribute_survival_risk(
 
 #### Manually Install Reference Data
 
+**CancerXpress-51K layout.** If you have authorized access, use the dataset
+README and verify `SHA256SUMS.txt`. The matrix files are separate from the
+search atlas and from the optional indexed database format:
+
+| Goal | Input |
+| --- | --- |
+| Read TPM or corrected expression | Select independent `.tsv.zst` shards using `matrix_index.tsv`. Each has a header. Use Zstandard or pandas with `zstandard` installed. |
+| Compare results to the paper | Extract the tables ZIP and consult `data_dictionary.tsv`. It includes original axis scores for 31,656 profiles and model predictions for 51,052. |
+| Search or adapt | Extract the reference-atlas ZIP and call `cx.ReferenceAtlas.load("reference_atlas")`. No indexed ZIP shards are required. |
+
+Join by `sample_id` (CX row aliases) and Ensembl ID. The TPM and corrected
+matrices have different gene orders and sizes. Raw counts, clinical outcomes
+and the per-sample 50-pathway activity matrix are excluded. The 32 expression
+clusters, five functional clusters and 14 functional risk states refer to
+different analyses; their labels are not interchangeable.
+
+**Optional local layout.** The following index files are only for users who
+have separately prepared an indexed database. They are not part of the
+CancerXpress-51K TSV download.
+
 The supported setup is currently **local files supplied separately**. No data
 hosting service, DOI, account or automatic download is required. Installing the
 Python package does not install model parameters or the reference database.
@@ -456,14 +481,15 @@ not hard-coded in the package.
 | Retrieve stored sample expression/features | `reference_index.json.gz` and all indexed ZIP shards |
 
 `atlas.json` records the format, feature column names and model/preprocessing
-signature. `features.npz` contains numeric `latent` and `functional_axes` arrays in exactly the
+signature. `features.npz` contains numeric `latent` and `functional_axes`
+(legacy key: `me`) arrays in exactly the
 row order of `samples.tsv`. The latter is a sample-indexed TSV with `sample_id`
 and `cancer_type`; additional biological labels are optional. Preserve missing
 reference labels. Do not combine feature files and models from different releases.
 
 #### Read Specific Reference Samples
 
-The indexed reference release uses uniform sample shards, not cancer-specific
+The optional indexed database uses uniform sample shards, not cancer-specific
 archives. Each sample's TPM, corrected expression and features are independently
 compressed inside an uncompressed ZIP container. A small index maps sample IDs
 to exact byte ranges and SHA-256 checksums. This is different from the historical
