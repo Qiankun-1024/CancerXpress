@@ -65,6 +65,7 @@ class CancerXpressAttributor:
         The baseline is the mean of preprocessed reference images; its model
         prediction supplies the Shapley reference, NOT the mean predicted functional-axis.
         """
+        axis_name = validate_axis_name(axis_name)
         expr = self._ensure_single_sample(expr)
         if (not isinstance(reference_tpm, pd.DataFrame) or reference_tpm.empty
                 or reference_tpm.index.has_duplicates or reference_tpm.columns.has_duplicates):
@@ -107,10 +108,14 @@ class CancerXpressAttributor:
         expr = self._ensure_single_sample(expr)
         metadata = load_risk_preprocessing(self.resource_paths.risk_preprocessing)
         names = metadata['functional_axis_columns']
+        axis_name = validate_axis_name(axis_name)
         if axis_name not in names:
             raise ValueError('Unsupported axis_name: ' + str(axis_name))
         if not isinstance(baseline_axes, pd.Series) or baseline_axes.index.has_duplicates:
             raise ValueError('baseline_axes must be a uniquely axis-indexed pandas Series')
+        baseline_axes = baseline_axes.rename(index=validate_axis_name)
+        if baseline_axes.index.has_duplicates:
+            raise ValueError('baseline_axes must describe each functional axis once')
         reference = baseline_axes.reindex(names).to_numpy(np.float32)
         if not np.isfinite(reference).all():
             raise ValueError('baseline_axes must contain all finite model functional-axis columns')
@@ -180,7 +185,7 @@ class CancerXpressAttributor:
         return fn
 
     def attribute_functional_axis(self, expr: pd.DataFrame, axis_name: str, steps: int = 50) -> AttributionResult:
-        validate_axis_name(axis_name)
+        axis_name = validate_axis_name(axis_name)
         expr = self._ensure_single_sample(expr)
         predictor = Predictor(expr, model_paths=self.model_paths, resource_paths=self.resource_paths)
         model = model_loader.load_predict_model("latest", str(self.model_paths.functional_axes), 8, None, encoder_ckpt_path=str(self.model_paths.batch_correction))

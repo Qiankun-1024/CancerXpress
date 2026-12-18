@@ -69,7 +69,7 @@ def main():
         raise ValueError('Metadata requires unique IDs and a cancer_type column')
     missing = meta.cancer_type.replace(r'^\s*$', np.nan, regex=True).isna()
     print('Samples:', len(meta), 'missing cancer_type:', int(missing.sum()), flush=True)
-    (a.output / 'README.txt').write_text('CancerXpress reference database v1.0.0\n'
+    (a.output / 'README.txt').write_text('CancerXpress-51K reference collection v1.0\n'
         'Matrices are samples x features; join by sample ID, never assume row order.\n'
         'Expression and original metadata are individual gzip files.\n'
         'historical_biological_representation is original, NOT the frozen-model query atlas.\n'

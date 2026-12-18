@@ -18,7 +18,7 @@ from .clusters import project_risk_states
 from .percentiles import REFERENCE_SIGNATURE, _reference_table, _cancer_labels
 from .risk_attribution import exact_axis_shapley
 from .validation import validate_expression, align_clinical
-from .axes import FUNCTIONAL_AXIS_NAMES, validate_axis_name
+from .axes import FUNCTIONAL_AXIS_NAMES, MANUSCRIPT_AXIS_NAMES, validate_axis_name
 
 
 @dataclass
@@ -102,10 +102,13 @@ class CancerXpress:
         observed_tpm.index = expr.index
         return latent_df, observed_tpm
 
-    def predict_functional_axes(self, expr_tpm: pd.DataFrame, batch_size: int = 256, gene_id_type: str = 'auto') -> pd.DataFrame:
+    def predict_functional_axes(self, expr_tpm: pd.DataFrame, batch_size: int = 256,
+                                gene_id_type: str = 'auto', *, manuscript_names=False) -> pd.DataFrame:
+        """Predict eight scores, optionally using manuscript labels in model order."""
         expr = self.harmonize_expression(expr_tpm, gene_id_type=gene_id_type)
         predictor = Predictor(expr, model_paths=self.model_paths, resource_paths=self.resource_paths)
-        return predictor.predict_pathway_axis(batch_size=batch_size, return_type='score')
+        scores = predictor.predict_pathway_axis(batch_size=batch_size, return_type='score')
+        return scores.rename(columns=MANUSCRIPT_AXIS_NAMES) if manuscript_names else scores
 
     def project_risk_states(self, expr_tpm, clinical, batch_size=256, gene_id_type='auto'):
         """Exploratory nearest-state projection, not out-of-fold attribution.
@@ -139,6 +142,8 @@ class CancerXpress:
         result['completeness_error'] = attribution.completeness_error
         return result.join(contributions.add_prefix('shapley_'))
 
+    project_functional_risk_states = project_risk_states
+
     def predict_survival_risk(
         self,
         expr_tpm: pd.DataFrame,
@@ -157,7 +162,7 @@ class CancerXpress:
         )
 
     def attribute_functional_axis(self, expr_tpm: pd.DataFrame, axis_name: str, steps: int = 50, gene_id_type: str = 'auto') -> AttributionResult:
-        validate_axis_name(axis_name)
+        axis_name = validate_axis_name(axis_name)
         expr = self.harmonize_expression(expr_tpm, gene_id_type=gene_id_type)
         return self.attributor.attribute_functional_axis(expr, axis_name=axis_name, steps=steps)
 
@@ -181,7 +186,7 @@ class CancerXpress:
 
         See README.md, Axis-Specific Risk Attribution, for baselines and QC.
         """
-        validate_axis_name(axis_name)
+        axis_name = validate_axis_name(axis_name)
         validate_expression(expr_tpm)
         clinical = align_clinical(clinical, expr_tpm.index)
         expr = self.harmonize_expression(expr_tpm, gene_id_type=gene_id_type)

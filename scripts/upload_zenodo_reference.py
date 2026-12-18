@@ -199,7 +199,7 @@ def main():
                         tar.addfile(info, stream)
     partial.replace(archive)
     guide = a.state_dir/'UPLOAD_README.txt'
-    guide.write_text('CancerXpress reference database v1.0.0\n'
+    guide.write_text('CancerXpress-51K reference collection v1.0\n'
         'Download all files to one directory. Extract reference_atlas.tar.gz there;\n'
         'this creates reference_atlas/{samples.tsv,features.npz,atlas.json}.\n'
         'Other gzip files can be read directly or decompressed individually.\n'

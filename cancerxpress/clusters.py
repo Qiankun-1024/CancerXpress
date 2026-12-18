@@ -5,14 +5,15 @@ import numpy as np
 import pandas as pd
 from scipy.spatial.distance import cdist
 
-from .axes import FUNCTIONAL_AXIS_NAMES, MANUSCRIPT_AXIS_NAMES
+from .axes import FUNCTIONAL_AXIS_NAMES, MANUSCRIPT_AXIS_NAMES, validate_axis_name
 from .validation import validate_frame_labels
 
 
 def _axis_table(frame, name):
     validate_frame_labels(frame, name)
-    if set(frame.columns) != set(FUNCTIONAL_AXIS_NAMES):
-        raise ValueError(name + ' must have the eight functional-axis API columns')
+    frame = frame.rename(columns=validate_axis_name)
+    if frame.columns.has_duplicates or set(frame.columns) != set(FUNCTIONAL_AXIS_NAMES):
+        raise ValueError(name + ' must have one column for each of the eight functional axes')
     if any(not pd.api.types.is_numeric_dtype(dtype) or pd.api.types.is_bool_dtype(dtype)
            or pd.api.types.is_complex_dtype(dtype) for dtype in frame.dtypes):
         raise ValueError(name + ' requires real-valued axis inputs')

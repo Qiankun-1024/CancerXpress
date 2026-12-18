@@ -13,6 +13,17 @@ class ProjectionTests(unittest.TestCase):
         self.scores = pd.DataFrame(np.zeros((2, 8)), index=['a', 'b'],
                                    columns=cx.FUNCTIONAL_AXIS_NAMES)
 
+    def test_manuscript_columns_match_frozen_identifiers(self):
+        self.scores['immune_inflammation'] = [-1., 3.]
+        paper = self.scores.rename(columns=cx.MANUSCRIPT_AXIS_NAMES).iloc[:, ::-1]
+        pd.testing.assert_frame_equal(cx.tcga_axis_percentiles(paper), cx.axis_percentiles(self.scores))
+        pd.testing.assert_frame_equal(cx.assign_functional_clusters(paper),
+                                      cx.assign_functional_clusters(self.scores))
+        pd.testing.assert_frame_equal(cx.project_functional_risk_states(axis_shapley=paper),
+                                      cx.project_risk_states(axis_shapley=self.scores))
+        with self.assertRaises(ValueError):
+            cx.assign_functional_clusters(paper.assign(immune_response=0.))
+
     def test_reference_groups_align_by_id(self):
         groups = pd.Series({'b': 'READ', 'a': 'COAD'})
         result = cx.axis_percentiles(self.scores.iloc[:, ::-1], groups)
@@ -55,6 +66,15 @@ class SignatureTests(unittest.TestCase):
     def setUp(self):
         self.genes = cx.get_signatures()
         self.names = self.genes.gene.unique()
+
+    def test_signature_labels_preserve_direction_and_coverage(self):
+        counts = pd.DataFrame([np.arange(len(self.names))], columns=self.names)
+        paper = cx.score_axis_signatures(counts, manuscript_names=True)
+        legacy = cx.score_signatures(counts)
+        self.assertEqual(len(cx.get_axis_signatures(manuscript_names=True)), len(self.genes))
+        pd.testing.assert_series_equal(paper.signed['Immune response', 'Pos'],
+                                       legacy.signed['immune_inflammation', 'Pos'], check_names=False)
+        self.assertEqual(paper.coverage.loc[('Immune response', 'Neg', 'up'), 'measured'], 1)
 
     def test_full_design_and_weak_components(self):
         scores = cx.score_signatures(pd.DataFrame([np.ones(len(self.names))], columns=self.names))

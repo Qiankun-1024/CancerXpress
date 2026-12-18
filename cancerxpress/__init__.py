@@ -18,7 +18,14 @@ from .risk_attribution import (
     optimize_axis_baseline,
 )
 
+tcga_axis_percentiles = axis_percentiles
+project_functional_risk_states = project_risk_states
+get_axis_signatures = get_signatures
+score_axis_signatures = score_signatures
+
 __all__ = [
+    'tcga_axis_percentiles', 'project_functional_risk_states',
+    'get_axis_signatures', 'score_axis_signatures',
     'SignatureScores', 'get_signatures', 'score_signatures',
     'axis_percentiles', 'project_risk_states',
     'MANUSCRIPT_AXIS_NAMES', 'assign_functional_clusters',

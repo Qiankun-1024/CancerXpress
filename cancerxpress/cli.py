@@ -21,7 +21,8 @@ def main() -> None:
     parser.add_argument('--clinical-file', default=None, help='TSV with age, sex, race, tumor_stage, and cancer_type columns')
     parser.add_argument('--sample-id', default=None, help='Optional sample ID for single-sample attribution')
     parser.add_argument('--attribution-task', default='functional_axis', choices=['functional_axis', 'survival_risk'])
-    parser.add_argument('--target-name', default=None, help='functional-axis name for functional-axis attribution')
+    parser.add_argument('--target-name', default=None, help='manuscript axis name or API ID, e.g. "Immune response"')
+    parser.add_argument('--manuscript-names', action='store_true', help='write axis predictions with manuscript column names')
     parser.add_argument('--steps', type=int, default=50, help='Integrated gradients steps for attribution')
     args = parser.parse_args()
 
@@ -47,7 +48,8 @@ def main() -> None:
         corrected.to_csv(outdir / 'corrected_expression.tsv', sep='\t')
 
     if args.task in ['functional_axes', 'all']:
-        model.predict_functional_axes(expr, batch_size=args.batch_size, gene_id_type=args.gene_id_type).to_csv(outdir / 'functional_axis_predictions.tsv', sep='\t')
+        model.predict_functional_axes(expr, batch_size=args.batch_size, gene_id_type=args.gene_id_type,
+                                      manuscript_names=args.manuscript_names).to_csv(outdir / 'functional_axis_predictions.tsv', sep='\t')
 
     if args.task in ['risk', 'all']:
         if clinical is None:

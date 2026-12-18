@@ -1,6 +1,13 @@
 # CancerXpress
 
-CancerXpress is a framework for comparing functional states across cancers. The CancerXpress pretrained model integrates bulk RNA-seq profiles and produces corrected expression and a 100-dimensional biological representation. The Python package provides inference with frozen models, functional cluster assignment, reference search and attribution.
+**CancerXpress v1.0** is a framework for comparing functional states across cancers. It connects bulk tumor expression to eight functional axes, prognostic risk contributions, and transcriptional signatures in single cells and spatial transcriptomics.
+
+| Resource | Role |
+| --- | --- |
+| **CancerXpress-51K v1.0** | Study reference collection of 51,052 bulk RNA-seq profiles from tumors and non-malignant tissues. It is not a count of patients or a bundled download. |
+| **CancerXpress pretrained model v1.0** | Trained on CancerXpress-51K to reconstruct batch-corrected expression and extract a 100-dimensional biological representation. [Zenodo inference resources](https://doi.org/10.5281/zenodo.23050455) also provide axis and survival checkpoints. |
+| **CancerXpress functional reference tables v1.0** | Derived summaries, centers and signatures, distinct from the sample-level collection. Compact inference tables ship with the package. |
+| **cancerxpress 1.3.1** | Independently versioned Python implementation. The framework version is not the pip installation version. |
 
 **Defining versus predicting axes.** The study defined eight axes from Hallmark pathway activities estimated by MLM on corrected expression, followed by WGCNA and within-module principal components. For new TPM samples, the package predicts standardized axis scores with a trained regression head. It does not recompute pathways, refit modules or remove cancer-type effects.
 
@@ -28,18 +35,17 @@ clinical/biological label. Outputs are for research, not clinical diagnosis.
 
 ## Quick Start
 
-**CancerXpress 1.3.0** adds TCGA percentiles, exploratory risk-state
-projection and single-cell/spatial signature scoring, alongside Python 3.14,
-functional clusters and verified model downloads. CancerXpress **1.2.0** introduced biological functional-axis names and automatic
-input validation. When upgrading from 1.1, update the old method and axis names
+**Python package 1.3.1** accepts the manuscript's functional-axis names and
+retains the 1.3.0 function names and default output identifiers. When
+upgrading from 1.1, update the old method and axis names
 as described in the [migration guide](https://github.com/Qiankun-1024/CancerXpress/blob/main/tutorials/installation.md#naming-migration).
 
 Choose one of the two [installation methods](#installation):
 
 | Method | Current version | Python |
 | --- | --- | --- |
-| Install this source checkout locally | 1.3.0 | 3.8-3.14; 3.11 or 3.12 recommended |
-| Install from PyPI | 1.3.0 | 3.8-3.14; 3.11 or 3.12 recommended |
+| Install this source checkout locally | 1.3.1 | 3.8-3.14; 3.11 or 3.12 recommended |
+| Install from PyPI | 1.3.1 | 3.8-3.14; 3.11 or 3.12 recommended |
 
 Prepare the separate [Zenodo model bundle v1.0.0](https://doi.org/10.5281/zenodo.23050455)
 before inference. Run `python -c "import cancerxpress as cx; cx.download_models()"`
@@ -128,7 +134,7 @@ contain unused classification checkpoints, which this API does not load.
 
 ## Installation
 
-CancerXpress 1.3.0 targets **Python 3.8-3.14**, with TensorFlow 2.13.x
+CancerXpress 1.3.1 targets **Python 3.8-3.14**, with TensorFlow 2.13.x
 on Python 3.8, TensorFlow / tf-keras 2.20.x on Python 3.9-3.13 and
 2.22.x on standard CPython 3.14 (use a modern Linux distribution).
 TensorFlow Addons is no longer required. Keras 2 checkpoint compatibility is
@@ -167,12 +173,12 @@ See [installation troubleshooting](https://github.com/Qiankun-1024/CancerXpress/
 
 ### Option 2: Install from PyPI
 
-Install [CancerXpress 1.3.0 from PyPI](https://pypi.org/project/cancerxpress/1.3.0/)
+Install [CancerXpress 1.3.1 from PyPI](https://pypi.org/project/cancerxpress/1.3.1/)
 in a dedicated Python 3.8-3.14 environment:
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install "cancerxpress==1.3.0"
+python -m pip install "cancerxpress==1.3.1"
 python -m pip check
 ```
 
@@ -210,7 +216,7 @@ outputs use functional-axis terminology; no model retraining is involved.
 ```python
 import cancerxpress as cx
 
-# Once only on 1.3.0, or extract to ~/.cache/cancerxpress/resources manually:
+# Once only on 1.3.1, or extract to ~/.cache/cancerxpress/resources manually:
 # cx.download_models()
 # Construction and prediction never download missing files automatically.
 model = cx.CancerXpress()
@@ -235,26 +241,25 @@ Only install bundles from a trusted publisher: label encoders use Python pickle.
 See [Manually Install Reference Data](#manually-install-reference-data) for the
 resource and reference-directory layout.
 
-### Manuscript terminology and functional clusters (1.3.0)
+### Manuscript terminology and functional clusters
 
 ```python
-scores = model.predict_functional_axes(expr, gene_id_type="ensembl")
+scores = model.predict_functional_axes(expr, gene_id_type="ensembl", manuscript_names=True)
 assignments = cx.assign_functional_clusters(scores)
-display_scores = scores.rename(columns=cx.MANUSCRIPT_AXIS_NAMES)
 ```
 
-The new function takes the original eight API columns, L2-normalizes each row
+The function accepts manuscript labels or the original eight API columns, L2-normalizes each row
 and selects the maximum cosine similarity to the five frozen spherical centers
 from the 31,656-sample reference (Fig. S8). It returns one FC label and five
 similarities per sample, not probabilities. Do not standardize a new cohort
 independently. Repeated assays are not combined automatically. These FC labels
 are neither the expression clusters nor the 14 risk attribution states.
 
-### TCGA percentiles, attribution profiles and signed signatures (1.3.0)
+### TCGA percentiles, functional risk states and directional signatures
 
 ```python
-percentiles = cx.axis_percentiles(scores, cancer_type=clinical["cancer_type"])
-projections = model.project_risk_states(expr, clinical, gene_id_type="ensembl")
+percentiles = cx.tcga_axis_percentiles(scores, cancer_type=clinical["cancer_type"])
+projections = model.project_functional_risk_states(expr, clinical, gene_id_type="ensembl")
 ```
 
 Percentiles compare each axis with 9,624 TCGA tumors and, optionally, the
@@ -264,9 +269,10 @@ scores**, with the 14 reference centers. They are exploratory because the
 public checkpoint and its baseline differ from the Figure 5 fold models.
 
 ```python
-signatures = cx.get_signatures()
-result = cx.score_signatures(adata.X, gene_names=adata.var_names, sample_ids=adata.obs_names)
-immune = result.signed["immune_inflammation", "Pos"]
+signatures = cx.get_axis_signatures(manuscript_names=True)
+result = cx.score_axis_signatures(adata.X, gene_names=adata.var_names,
+                                  sample_ids=adata.obs_names, manuscript_names=True)
+immune = result.signed["Immune response", "Pos"]
 coverage = result.coverage
 ```
 
@@ -277,19 +283,22 @@ See the [API guide](https://github.com/Qiankun-1024/CancerXpress/blob/main/tutor
 
 ## Python API
 
-Functional axes use biological names rather than color IDs. API arguments and
-output columns use the identifiers below, in the frozen model's output order:
+Attribution accepts a manuscript label such as `Immune response`, its
+snake-case form `immune_response`, or the stable identifier `immune_inflammation`.
+Prediction columns default to the stable identifiers. Use `manuscript_names=True`
+or CLI `--manuscript-names` to label axis predictions as in the paper.
+The table follows frozen model order, not figure order:
 
 | API identifier | English label | 中文名称 |
 | --- | --- | --- |
-| `repair_proteostasis` | Repair–proteostasis | 修复–蛋白稳态 |
-| `immune_inflammation` | Immune inflammation | 免疫炎症 |
-| `hypoxia_myogenesis` | Hypoxia–myogenesis | 缺氧–肌样 |
-| `inflammatory_stress` | Inflammatory stress | 炎症应激 |
+| `repair_proteostasis` | Homeostasis | 稳态 |
+| `immune_inflammation` | Immune response | 免疫应答 |
+| `hypoxia_myogenesis` | Hypoxia | 缺氧 |
+| `inflammatory_stress` | Stress response | 应激反应 |
 | `stromal_remodeling` | Stromal remodeling | 基质重塑 |
-| `developmental_regulation` | Developmental regulation | 发育调控 |
-| `proliferation` | Proliferation | 细胞增殖 |
-| `metabolism_detoxification` | Metabolism–detoxification | 代谢解毒 |
+| `developmental_regulation` | Development | 发育 |
+| `proliferation` | Proliferation | 增殖 |
+| `metabolism_detoxification` | Metabolism | 代谢 |
 
 `cancerxpress.FUNCTIONAL_AXIS_NAMES` provides the identifiers and
 `cancerxpress.FUNCTIONAL_AXIS_LABELS` provides the `en` and `zh` display labels.
@@ -319,7 +328,7 @@ risk_scores = model.predict_survival_risk(
     gene_id_type='ensembl',
 )
 
-functional_axis_attribution = model.attribute_functional_axis(expr.iloc[[0]], axis_name='immune_inflammation', gene_id_type='ensembl')
+functional_axis_attribution = model.attribute_functional_axis(expr.iloc[[0]], axis_name='Immune response', gene_id_type='ensembl')
 survival_risk_attribution = model.attribute_survival_risk(
     expr.iloc[[0]],
     clinical=clinical.iloc[[0]],
@@ -657,7 +666,7 @@ cancerxpress \
   --outdir output/attr_demo \
   --task attribution \
   --attribution-task functional_axis \
-  --target-name immune_inflammation \
+  --target-name "Immune response" \
   --sample-id TCGA-A2-A0T2-01A \
   --gene-id-type ensembl
 ```

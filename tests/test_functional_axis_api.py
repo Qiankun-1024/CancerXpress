@@ -47,13 +47,29 @@ class FunctionalAxisAPITests(unittest.TestCase):
     def test_biological_names_and_display_labels(self):
         self.assertEqual(tuple(FUNCTIONAL_AXIS_LABELS), FUNCTIONAL_AXIS_NAMES)
         self.assertEqual(FUNCTIONAL_AXIS_LABELS['developmental_regulation']['en'],
-                         'Developmental regulation')
+                         'Development')
         for name in FUNCTIONAL_AXIS_NAMES:
-            validate_axis_name(name)
+            self.assertEqual(validate_axis_name(name), name)
+            label = FUNCTIONAL_AXIS_LABELS[name]['en']
+            self.assertEqual(validate_axis_name(label), name)
+            self.assertEqual(validate_axis_name(label.lower().replace(' ', '_')), name)
             self.assertTrue(FUNCTIONAL_AXIS_LABELS[name]['zh'])
         for name in ('red', 'MEred', 'blue', 'MEblue'):
             with self.assertRaisesRegex(ValueError, 'axis_name'):
                 validate_axis_name(name)
+
+    def test_prediction_labels_do_not_reorder_scores(self):
+        model = CancerXpress.__new__(CancerXpress)
+        model.model_paths = model.resource_paths = None
+        table = pd.DataFrame([np.arange(8)], columns=FUNCTIONAL_AXIS_NAMES)
+        with patch.object(model, 'harmonize_expression'), patch('cancerxpress.pipeline.Predictor') as predictor:
+            predictor.return_value.predict_pathway_axis.return_value = table
+            original = model.predict_functional_axes(self.expression)
+            labels = model.predict_functional_axes(self.expression, manuscript_names=True)
+        self.assertEqual(list(original.columns), list(FUNCTIONAL_AXIS_NAMES))
+        self.assertEqual(list(labels.columns), ['Homeostasis', 'Immune response', 'Hypoxia',
+                         'Stress response', 'Stromal remodeling', 'Development', 'Proliferation', 'Metabolism'])
+        np.testing.assert_array_equal(labels.to_numpy(), original.to_numpy())
 
     def test_legacy_names_preserve_frozen_axis_order(self):
         colors = ['black', 'blue', 'brown', 'green', 'pink', 'red', 'turquoise', 'yellow']

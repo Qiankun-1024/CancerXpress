@@ -5,6 +5,10 @@ Python wheel and source distribution. The published bundle is
 [CancerXpress model resources v1.0.0](https://doi.org/10.5281/zenodo.23050455).
 The resource version is independent of the Python package version.
 
+CancerXpress-51K v1.0 is the 51,052-profile bulk RNA-seq reference collection
+used to develop the CancerXpress pretrained model. Neither this sample-level
+collection nor an individual-level search atlas is part of the model bundle.
+
 ## Download and use
 
 ```python

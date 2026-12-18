@@ -16,20 +16,22 @@ or unmatched clinical sample IDs raise `ValueError`. Clinical rows are reordered
 by sample ID internally. Version 1.3 retains the 1.2 API;
 users of 1.1 must follow the [migration guide](installation.md#naming-migration).
 
-## Functional clusters (1.3.0)
+## Functional clusters
 
 Use `scores = model.predict_functional_axes(expr)` followed by
 `cx.assign_functional_clusters(scores)` for per-sample FC1–FC5 assignments and
 cosine similarities to the fixed reference centers. Do not re-standardize
-predictions within your cohort. Use `scores.rename(columns=cx.MANUSCRIPT_AXIS_NAMES)`
-only for display. The prediction and attribution API identifiers are unchanged.
+predictions within your cohort. For manuscript labels use
+`model.predict_functional_axes(expr, manuscript_names=True)`. The default
+output still uses the stable identifiers. The five functional clusters are
+distinct from the 32 expression clusters and the 14 functional risk states.
 
 ## TCGA percentile reference
 
 ```python
 scores = model.predict_functional_axes(expr)
-pan = cx.axis_percentiles(scores)
-matched = cx.axis_percentiles(scores, clinical["cancer_type"])
+pan = cx.tcga_axis_percentiles(scores)
+matched = cx.tcga_axis_percentiles(scores, clinical["cancer_type"])
 print(matched.xs("proliferation", level="axis"))
 ```
 
@@ -40,7 +42,7 @@ reference sizes and approximate percentiles (0–100).
 
 The reference uses the 9,624 TCGA samples from the Fig. S5 evaluation cohort,
 one per patient, re-scored with frozen v1.0.0 resources. It is not the entire
-51K atlas, an independent cohort, the WGCNA targets or the out-of-fold scores.
+CancerXpress-51K collection, an independent cohort, the WGCNA targets or the out-of-fold scores.
 Each patient has equal weight. COAD and READ have separate references; CRC
 uses their pooled distribution. LAML is treated as AML. Interpolation is
 linear between empirical quantiles spaced five percentile points apart,
@@ -51,7 +53,7 @@ adapted embeddings, Shapley values or UCell scores.
 ## Exploratory risk-state projection
 
 ```python
-projection = model.project_risk_states(expr, clinical)
+projection = model.project_functional_risk_states(expr, clinical)
 print(projection[["projected_state", "state_label", "distance", "distance_gap"]])
 ```
 
@@ -62,8 +64,8 @@ recorded. The result includes the baseline, predicted log risk, eight
 `shapley_*` columns, total absolute contribution and completeness residual.
 
 To compare an **existing** samples-by-axes table of signed log-risk
-contributions, use `cx.project_risk_states(axis_shapley=contributions)`.
-The columns must be the eight API identifiers. Never pass expression or axis
+contributions, use `cx.project_functional_risk_states(axis_shapley=contributions)`.
+Supply one column per axis using manuscript labels or API identifiers. Never pass expression or axis
 scores. Divide by the sum of absolute contributions and find the nearest of
 14 fixed centers by Euclidean distance. Totals below 1e-12 remain unassigned.
 The distance gap is second-nearest minus nearest distance; small gaps indicate
@@ -77,11 +79,11 @@ projection does not establish a molecular subtype, an MRP or clinical risk.
 ## Single-cell and spatial UCell scores
 
 ```python
-genes = cx.get_signatures()
-result = cx.score_signatures(counts)
+genes = cx.get_axis_signatures(manuscript_names=True)
+result = cx.score_axis_signatures(counts, manuscript_names=True)
 print(result.coverage)
-positive = result.signed["proliferation", "Pos"]
-negative = result.signed["proliferation", "Neg"]
+positive = result.signed["Proliferation", "Pos"]
+negative = result.signed["Proliferation", "Neg"]
 ```
 
 Use a cells/bins-by-genes DataFrame or pass a SciPy sparse matrix or NumPy
@@ -107,18 +109,26 @@ and spatial thresholds separately. No thresholds are transferred by default.
 
 ## Functional-Axis Names
 
-Use the biological identifier in `axis_name` and to select output columns:
+Use the manuscript label, its snake-case form or the stable identifier for
+`axis_name`. The default output columns and on-disk identifiers are unchanged.
+For example, `Immune response`, `immune_response` and `immune_inflammation`
+select the same axis. Color codes are not public names.
+
+The original 1.3.0 names `axis_percentiles`, `project_risk_states`,
+`get_signatures` and `score_signatures` remain aliases of
+`tcga_axis_percentiles`, `project_functional_risk_states`,
+`get_axis_signatures` and `score_axis_signatures`, respectively.
 
 | Identifier | Display name |
 | --- | --- |
-| `repair_proteostasis` | Repair–proteostasis |
-| `immune_inflammation` | Immune inflammation |
-| `hypoxia_myogenesis` | Hypoxia–myogenesis |
-| `inflammatory_stress` | Inflammatory stress |
+| `repair_proteostasis` | Homeostasis |
+| `immune_inflammation` | Immune response |
+| `hypoxia_myogenesis` | Hypoxia |
+| `inflammatory_stress` | Stress response |
 | `stromal_remodeling` | Stromal remodeling |
-| `developmental_regulation` | Developmental regulation |
+| `developmental_regulation` | Development |
 | `proliferation` | Proliferation |
-| `metabolism_detoxification` | Metabolism–detoxification |
+| `metabolism_detoxification` | Metabolism |
 
 The order is unchanged from the frozen model. Access display labels with
 `cx.FUNCTIONAL_AXIS_LABELS["developmental_regulation"]["en"]` or `["zh"]`.

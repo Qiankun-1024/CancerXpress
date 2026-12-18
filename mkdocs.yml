@@ -1,5 +1,5 @@
 site_name: CancerXpress
-site_description: Functional-axis prediction, attribution, and reference search for RNA-seq data.
+site_description: CancerXpress-51K, functional-axis prediction, risk attribution and single-cell and spatial signature scoring.
 site_url: !ENV [READTHEDOCS_CANONICAL_URL, ""]
 repo_url: https://github.com/Qiankun-1024/CancerXpress
 edit_uri: edit/main/tutorials/

@@ -6,13 +6,13 @@ The core walkthrough runs on synthetic inputs so you can check the software with
 
 ## 1. Install the Package and Prepare Model Resources
 
-The following PyPI example targets **CancerXpress 1.3.0**, supporting Python 3.8-3.14. Version 1.1 retains the previous API names and requires updating calls. See [Installation and Compatibility](installation.md).
+The following PyPI example targets **CancerXpress 1.3.1**, supporting Python 3.8-3.14. Version 1.1 retains the previous API names and requires updating calls. See [Installation and Compatibility](installation.md).
 
 ```bash
 conda create -n cancerxpress python=3.11 -y
 conda activate cancerxpress
 python -m pip install --upgrade pip
-python -m pip install --only-binary=:all: "cancerxpress==1.3.0"
+python -m pip install --only-binary=:all: "cancerxpress==1.3.1"
 python -m pip check
 ```
 

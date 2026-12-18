@@ -1,8 +1,8 @@
 # Installation and Compatibility
 
-## CancerXpress 1.3.0
+## CancerXpress 1.3.1
 
-CancerXpress 1.3.0 supports **Python 3.8 through 3.14**. Python 3.11 or
+CancerXpress 1.3.1 supports **Python 3.8 through 3.14**. Python 3.11 or
 3.12 is recommended for new environments. The package selects runtime
 dependencies using Python-version markers:
 
@@ -19,7 +19,7 @@ system glibc is too old for the 3.14 dependency wheels.
 conda create -n cancerxpress python=3.11 -y
 conda activate cancerxpress
 python -m pip install --upgrade pip
-python -m pip install --only-binary=:all: "cancerxpress==1.3.0"
+python -m pip install --only-binary=:all: "cancerxpress==1.3.1"
 python -m pip check
 ```
 

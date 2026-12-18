@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-from .axes import FUNCTIONAL_AXIS_NAMES
+from .axes import FUNCTIONAL_AXIS_NAMES, MANUSCRIPT_AXIS_NAMES
 
 
 @dataclass
@@ -17,9 +17,12 @@ class SignatureScores:
     coverage: pd.DataFrame
 
 
-def get_signatures():
+def get_signatures(*, manuscript_names=False):
     """Return the complete Fig. S15 gene lists, not the held-out folds."""
-    return pd.read_table(Path(__file__).with_name('signature_genes.tsv'))
+    genes = pd.read_table(Path(__file__).with_name('signature_genes.tsv'))
+    if manuscript_names:
+        genes['axis'] = genes.axis.map(MANUSCRIPT_AXIS_NAMES)
+    return genes
 
 
 def _counts_matrix(counts, gene_names, sample_ids):
@@ -80,7 +83,8 @@ def _signature_design(genes, columns):
     return membership, divisors, coverage
 
 
-def score_signatures(counts, *, gene_names=None, sample_ids=None, batch_size=2048):
+def score_signatures(counts, *, gene_names=None, sample_ids=None, batch_size=2048,
+                     manuscript_names=False):
     """Score 16 directional signatures, ranking all detected genes in each row.
 
     Input is cells or bins by gene symbols. Duplicate symbols are summed.
@@ -108,4 +112,8 @@ def score_signatures(counts, *, gene_names=None, sample_ids=None, batch_size=204
     scores[np.diff(matrix.indptr) == 0] = np.nan
     up = pd.DataFrame(scores[:, ::2], index=rows, columns=columns)
     down = pd.DataFrame(scores[:, 1::2], index=rows, columns=columns)
+    if manuscript_names:
+        up = up.rename(columns=MANUSCRIPT_AXIS_NAMES, level='axis')
+        down = down.rename(columns=MANUSCRIPT_AXIS_NAMES, level='axis')
+        coverage = coverage.rename(index=MANUSCRIPT_AXIS_NAMES, level='axis')
     return SignatureScores(up - down, up, down, coverage)
